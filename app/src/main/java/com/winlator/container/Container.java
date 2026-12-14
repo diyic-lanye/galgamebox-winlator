@@ -462,12 +462,19 @@ public class Container {
 
             // GalgameBox: strip the old Winlator-CN default DXVK_HUD=fps,version from existing containers,
             // so existing users also get a clean visual-novel screen. Custom HUD strings are left untouched.
+            // Also add the memory-allocator bound to pre-existing containers (new containers get it from DEFAULT_ENV_VARS).
             if (data.has("envVars")) {
                 EnvVars envVars = new EnvVars(data.getString("envVars"));
+                boolean changed = false;
                 if ("fps,version".equals(envVars.get("DXVK_HUD"))) {
                     envVars.remove("DXVK_HUD");
-                    data.put("envVars", envVars.toString());
+                    changed = true;
                 }
+                if (!envVars.has("MALLOC_ARENA_MAX")) {
+                    envVars.put("MALLOC_ARENA_MAX", "2");
+                    changed = true;
+                }
+                if (changed) data.put("envVars", envVars.toString());
             }
 
             KeyValueSet wincomponents1 = new KeyValueSet(DEFAULT_WINCOMPONENTS);
