@@ -57,6 +57,7 @@ import com.winlator.core.LocaleHelper;
 import com.winlator.core.PreloaderDialog;
 import com.winlator.core.ProcessHelper;
 import com.winlator.core.ScreenSize;
+import com.winlator.core.SessionHealthMonitor;
 import com.winlator.core.StringUtils;
 import com.winlator.core.TarCompressorUtils;
 import com.winlator.core.Win32AppWorkarounds;
@@ -145,6 +146,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
     public int frameRatingWindowId = -1;
     private Win32AppWorkarounds win32AppWorkarounds;
     private String screenEffectProfile;
+    private SessionHealthMonitor sessionHealthMonitor;
+    private volatile boolean activityResumed;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -160,6 +163,19 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         AppUtils.keepScreenOn(this);
         setContentView(R.layout.xserver_display_activity);
         ForegroundService.startSession(this);
+        // GalgameBox: guard long visual-novel sessions against stuck-suspended guest processes and low system memory.
+        sessionHealthMonitor = new SessionHealthMonitor(this, new SessionHealthMonitor.Callback() {
+            @Override
+            public boolean isSessionForeground() {
+                return activityResumed;
+            }
+
+            @Override
+            public void onLowMemoryWarning(long availMemBytes, long totalMemBytes) {
+                AppUtils.showToast(XServerDisplayActivity.this, R.string.session_low_memory_warning);
+            }
+        });
+        sessionHealthMonitor.start();
         // 只抓容器运行期间的 logcat：此处清空重抓，退出时停止，文件保留。
         MainApplication.startLogcatSession(this);
 
@@ -375,6 +391,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
     @Override
     public void onResume() {
         super.onResume();
+        activityResumed = true;
         if (environment != null) {
             xServerView.onResume();
             environment.onResume();
@@ -388,6 +405,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
 
     @Override
     public void onPause() {
+        activityResumed = false;
         ForegroundService.onPauseSession(this);
         super.onPause();
         if (environment != null && !isInPictureInPictureMode() && !isInMultiWindowMode()) {
@@ -404,6 +422,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
 
     @Override
     protected void onDestroy() {
+        if (sessionHealthMonitor != null) sessionHealthMonitor.stop();
         winHandler.stop();
         if (environment != null) environment.stopEnvironmentComponents();
         // 兜底：Activity 未经 exit() 而销毁时也要停掉 logcat，避免进程泄漏。
@@ -525,6 +544,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
     }
 
     private void exit() {
+        if (sessionHealthMonitor != null) sessionHealthMonitor.stop();
         winHandler.stop();
         if (environment != null) environment.stopEnvironmentComponents();
         // 容器会话结束：停止抓取，文件保留供查看

@@ -595,4 +595,5 @@
     <string name="external_launch_mount_conflict">Only one extra directory can be mounted per launch, or the requested drive letter conflicts</string>
     <string name="async_pipeline_creation">Async pipeline creation</string>
     <string name="file_location">File Location</string>
+    <string name="session_low_memory_warning">Low memory: save your game and close background apps to avoid a freeze.</string>
 </resources>

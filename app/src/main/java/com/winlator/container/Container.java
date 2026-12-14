@@ -18,8 +18,10 @@ import java.io.File;
 import java.util.Iterator;
 
 public class Container {
-    public static final String DEFAULT_ENV_VARS = "LC_ALL=zh_CN.utf8 ZINK_DESCRIPTORS=lazy ZINK_DEBUG=compact MESA_SHADER_CACHE_MAX_SIZE=512MB TU_DEBUG=noconform MESA_GL_VERSION_OVERRIDE=3.1 DXVK_HUD=fps,version TZ=Asia/Shanghai MESA_VK_WSI_DEBUG=-sw MESA_EXTENSION_MAX_YEAR=2025 BOX64_DYNAREC_WEAKBARRIER=-1 mesa_glthread=true WINEESYNC=1 MESA_SHADER_CACHE_DISABLE=false DXVK_ASYNC=1 DXVK_DISABLE_TIMELINE_SEMAPHORES=1 BOX64_MMAP32=1 LIBGL_ALWAYS_SOFTWARE=0 DRAW_USE_LLVM=0 GST_DEBUG=0 MANGOHUD=0";
-    public static final String DEFAULT_SCREEN_SIZE = "1280x720";
+    // GalgameBox: no DXVK_HUD overlay by default; MALLOC_ARENA_MAX reduces glibc allocator arenas (memory guard for VNs).
+    public static final String DEFAULT_ENV_VARS = "LC_ALL=zh_CN.utf8 ZINK_DESCRIPTORS=lazy ZINK_DEBUG=compact MESA_SHADER_CACHE_MAX_SIZE=512MB TU_DEBUG=noconform MESA_GL_VERSION_OVERRIDE=3.1 TZ=Asia/Shanghai MESA_VK_WSI_DEBUG=-sw MESA_EXTENSION_MAX_YEAR=2025 BOX64_DYNAREC_WEAKBARRIER=-1 mesa_glthread=true WINEESYNC=1 MESA_SHADER_CACHE_DISABLE=false DXVK_ASYNC=1 DXVK_DISABLE_TIMELINE_SEMAPHORES=1 BOX64_MMAP32=1 LIBGL_ALWAYS_SOFTWARE=0 DRAW_USE_LLVM=0 GST_DEBUG=0 MANGOHUD=0 MALLOC_ARENA_MAX=2";
+    // GalgameBox: new containers default to 1080p for visual novels.
+    public static final String DEFAULT_SCREEN_SIZE = "1920x1080";
     public static final String DEFAULT_SCREEN_ORIENTATION = "landscape";
     public static final boolean DEFAULT_SWAP_RESOLUTION = false;
     public static final String DEFAULT_AUDIO_DRIVER = AudioDrivers.ALSA;
@@ -454,6 +456,16 @@ public class Container {
                     EnvVars defaultEnvVars = new EnvVars(DEFAULT_ENV_VARS);
                     EnvVars envVars = new EnvVars(data.getString("envVars"));
                     for (String name : defaultEnvVars) if (!envVars.has(name)) envVars.put(name, defaultEnvVars.get(name));
+                    data.put("envVars", envVars.toString());
+                }
+            }
+
+            // GalgameBox: strip the old Winlator-CN default DXVK_HUD=fps,version from existing containers,
+            // so existing users also get a clean visual-novel screen. Custom HUD strings are left untouched.
+            if (data.has("envVars")) {
+                EnvVars envVars = new EnvVars(data.getString("envVars"));
+                if ("fps,version".equals(envVars.get("DXVK_HUD"))) {
+                    envVars.remove("DXVK_HUD");
                     data.put("envVars", envVars.toString());
                 }
             }
