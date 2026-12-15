@@ -10,6 +10,7 @@ import com.winlator.core.AppUtils;
 import com.winlator.core.DefaultVersion;
 import com.winlator.core.EnvVars;
 import com.winlator.core.FileUtils;
+import com.winlator.core.FrameRateCap;
 import com.winlator.core.GeneralComponents;
 import com.winlator.core.KeyValueSet;
 import com.winlator.core.StringUtils;
@@ -32,7 +33,7 @@ public class DXVKConfigDialog extends ContentDialog {
         final Spinner sDDrawWrapper = findViewById(R.id.SDDrawWrapper);
 
         KeyValueSet config = new KeyValueSet(anchor.getTag());
-        AppUtils.setSpinnerSelectionFromIdentifier(sFramerate, config.get("framerate", "0"));
+        AppUtils.setSpinnerSelectionFromIdentifier(sFramerate, FrameRateCap.effective(config.get("framerate", String.valueOf(FrameRateCap.FPS))));
         AppUtils.setSpinnerSelectionFromMemorySize(sMaxDeviceMemory, config.get("maxDeviceMemory", "0"));
         AppUtils.setSpinnerSelectionFromIdentifier(sDDrawWrapper, config.get("ddrawWrapper", DXWrappers.WINED3D));
 
@@ -55,7 +56,7 @@ public class DXVKConfigDialog extends ContentDialog {
         setOnConfirmCallback(() -> {
             KeyValueSet newConfig = new KeyValueSet();
             newConfig.put("version", sVersion.getSelectedItem().toString());
-            newConfig.put("framerate", StringUtils.parseNumber(sFramerate.getSelectedItem()));
+            newConfig.put("framerate", FrameRateCap.effective(StringUtils.parseNumber(sFramerate.getSelectedItem())));
             newConfig.put("maxDeviceMemory", StringUtils.parseMemorySize(sMaxDeviceMemory.getSelectedItem()));
 
             String ddrawWrapper = StringUtils.parseIdentifier(sDDrawWrapper.getSelectedItem());
@@ -83,6 +84,11 @@ public class DXVKConfigDialog extends ContentDialog {
         if (FileUtils.writeString(dxvkConfigFile, content)) {
             envVars.put("DXVK_CONFIG_FILE", RootFS.getDosUserConfigPath()+"\\dxvk.conf");
         }
+        else {
+            // Fallback for older DXVK builds when the config file cannot be written. DXVK 3.x
+            // ignores this variable, but the normal path already writes the clamped config values.
+            envVars.put("DXVK_FRAME_RATE", FrameRateCap.effective(config.get("framerate")));
+        }
     }
 
     private static String getDXVKConfigContent(KeyValueSet config) {
@@ -94,11 +100,9 @@ public class DXVKConfigDialog extends ContentDialog {
             content += "dxgi.maxSharedMemory = "+maxDeviceMemory+"\n";
         }
 
-        String framerate = config.get("framerate");
-        if (!framerate.isEmpty() && !framerate.equals("0")) {
-            content += "dxgi.maxFrameRate = "+framerate+"\n";
-            content += "d3d9.maxFrameRate = "+framerate+"\n";
-        }
+        String framerate = FrameRateCap.effective(config.get("framerate"));
+        content += "dxgi.maxFrameRate = "+framerate+"\n";
+        content += "d3d9.maxFrameRate = "+framerate+"\n";
 
         String customDevice = config.get("customDevice");
         if (customDevice.contains(":")) {

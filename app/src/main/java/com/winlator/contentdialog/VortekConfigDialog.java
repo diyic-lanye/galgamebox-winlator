@@ -7,6 +7,7 @@ import android.widget.Spinner;
 
 import com.winlator.R;
 import com.winlator.core.AppUtils;
+import com.winlator.core.FrameRateCap;
 import com.winlator.core.GPUHelper;
 import com.winlator.core.GeneralComponents;
 import com.winlator.core.KeyValueSet;
@@ -60,7 +61,7 @@ public class VortekConfigDialog extends ContentDialog {
         AppUtils.setSpinnerSelectionFromNumber(sImageCacheSize, config.get("imageCacheSize", String.valueOf(VortekRendererComponent.IMAGE_CACHE_SIZE)));
         sResourceMemoryType.setSelection(config.getInt("resourceMemoryType"));
         sPresentMode.setSelection(config.getInt("presentMode", DEFAULT_PRESENT_MODE.ordinal()), false);
-        AppUtils.setSpinnerSelectionFromIdentifier(sFramerate, config.get("framerate", "0"));
+        AppUtils.setSpinnerSelectionFromIdentifier(sFramerate, FrameRateCap.effective(config.get("framerate", String.valueOf(FrameRateCap.FPS))));
         cbAsyncPipelineCreation.setChecked(config.getBoolean("asyncPipelineCreation"));
 
         setOnConfirmCallback(() -> {
@@ -71,7 +72,7 @@ public class VortekConfigDialog extends ContentDialog {
             newConfig.put("imageCacheSize", StringUtils.parseNumber(sImageCacheSize.getSelectedItem()));
             newConfig.put("resourceMemoryType", sResourceMemoryType.getSelectedItemPosition());
             newConfig.put("presentMode", sPresentMode.getSelectedItemPosition());
-            newConfig.put("framerate", StringUtils.parseNumber(sFramerate.getSelectedItem()));
+            newConfig.put("framerate", FrameRateCap.effective(StringUtils.parseNumber(sFramerate.getSelectedItem())));
             newConfig.put("asyncPipelineCreation", cbAsyncPipelineCreation.isChecked());
 
             String[] selectedItems = mscbExposedExtensions.getSelectedItems();

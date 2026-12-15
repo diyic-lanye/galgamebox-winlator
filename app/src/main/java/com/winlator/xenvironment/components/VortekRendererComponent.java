@@ -5,6 +5,7 @@ import android.content.Context;
 import androidx.annotation.Keep;
 
 import com.winlator.contentdialog.VortekConfigDialog;
+import com.winlator.core.FrameRateCap;
 import com.winlator.core.GPUHelper;
 import com.winlator.core.GeneralComponents;
 import com.winlator.core.KeyValueSet;
@@ -42,7 +43,7 @@ public class VortekRendererComponent extends EnvironmentComponent implements Con
         public short imageCacheSize = IMAGE_CACHE_SIZE;
         public byte resourceMemoryType = 0;
         public byte presentMode = (byte)VortekConfigDialog.DEFAULT_PRESENT_MODE.ordinal();
-        public short maxFramerate = 0;
+        public short maxFramerate = (short)FrameRateCap.FPS;
         public String[] exposedDeviceExtensions = null;
         public String libvulkanPath = null;
         public boolean asyncPipelineCreation = true;
@@ -66,7 +67,7 @@ public class VortekRendererComponent extends EnvironmentComponent implements Con
             options.imageCacheSize = (short)config.getInt("imageCacheSize", VortekRendererComponent.IMAGE_CACHE_SIZE);
             options.resourceMemoryType = (byte)config.getInt("resourceMemoryType");
             options.presentMode = (byte)config.getInt("presentMode", VortekConfigDialog.DEFAULT_PRESENT_MODE.ordinal());
-            options.maxFramerate = (short)config.getInt("framerate");
+            options.maxFramerate = (short)FrameRateCap.effective(config.getInt("framerate"));
             options.asyncPipelineCreation = config.getBoolean("asyncPipelineCreation");
 
             String adrenotoolsDriver = config.get("adrenotoolsDriver");
