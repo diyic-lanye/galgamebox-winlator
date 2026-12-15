@@ -207,7 +207,9 @@ public class InputControlsManager {
             float cursorSpeed = Float.NaN;
             boolean disableMouseInput = false;
             byte touchpadMode = 0;
-            boolean moveCursorToTouchpoint = false;
+            // GalgameBox: must match ControlsProfile's touch-first default for profiles
+            // that were saved before the option existed.
+            boolean moveCursorToTouchpoint = true;
             boolean twoFingersDrag = true;
             boolean twoFingersRightClick = true;
             boolean longPressRightClick = true;

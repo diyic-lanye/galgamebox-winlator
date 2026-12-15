@@ -23,7 +23,9 @@ public class ControlsProfile implements Comparable<ControlsProfile>, GamepadSlot
     private float cursorSpeed = 1.0f;
     private boolean disableMouseInput = false;
     private byte touchpadMode = 0;
-    private boolean moveCursorToTouchpoint = false;
+    // GalgameBox: touch-first default. A short tap should click where the finger lands,
+    // not at a stale pointer position (the old default left the pointer at the top-left).
+    private boolean moveCursorToTouchpoint = true;
     private boolean twoFingersDrag = true;
     private boolean twoFingersRightClick = true;
     private boolean longPressRightClick = true;
@@ -227,7 +229,9 @@ public class ControlsProfile implements Comparable<ControlsProfile>, GamepadSlot
             data.put("cursorSpeed", Float.valueOf(cursorSpeed));
             if (disableMouseInput) data.put("disableMouseInput", disableMouseInput);
             if (touchpadMode != 0) data.put("touchpadMode", touchpadMode);
-            if (moveCursorToTouchpoint) data.put("moveCursorToTouchpoint", moveCursorToTouchpoint);
+            // Persist both states now that the default is true; otherwise unchecking it in the
+            // input-controls dialog would not survive the next session.
+            data.put("moveCursorToTouchpoint", moveCursorToTouchpoint);
             if (!twoFingersDrag) data.put("twoFingersDrag", twoFingersDrag);
             if (!twoFingersRightClick) data.put("twoFingersRightClick", twoFingersRightClick);
             if (!longPressRightClick) data.put("longPressRightClick", longPressRightClick);
