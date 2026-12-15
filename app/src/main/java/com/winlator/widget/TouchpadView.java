@@ -26,7 +26,9 @@ public class TouchpadView extends FrameLayout {
     private float sensitivity = 1.0f;
     private boolean pointerButtonLeftEnabled = true;
     private boolean pointerButtonRightEnabled = true;
-    private boolean moveCursorToTouchpoint = false;
+    // GalgameBox: when no input-controls profile is selected, taps must still click where
+    // the finger lands instead of at the last pointer position.
+    private boolean moveCursorToTouchpoint = true;
     private boolean twoFingersDrag = true;
     private boolean twoFingersRightClick = true;
     private boolean longPressRightClick = true;

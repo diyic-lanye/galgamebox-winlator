@@ -41,7 +41,7 @@ public class TouchpadViewV2 extends View implements View.OnCapturedPointerListen
     private float sensitivity = 1.0f;
     private boolean pointerButtonLeftEnabled = true;
     private boolean pointerButtonRightEnabled = true;
-    private boolean moveCursorToTouchpoint = false;
+    private boolean moveCursorToTouchpoint = true;
     private boolean twoFingersDrag = true;
     private boolean twoFingersRightClick = true;
     private boolean longPressRightClick = true;

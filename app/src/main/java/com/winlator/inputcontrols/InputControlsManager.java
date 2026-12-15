@@ -95,14 +95,28 @@ public class InputControlsManager {
         File profilesDir = InputControlsManager.getProfilesDir(context);
         copyAssetProfilesIfNeeded();
 
+        // GalgameBox: older saved profiles may carry an explicit moveCursorToTouchpoint=false
+        // from the old touchpad-first default. Migrate those once so existing users get
+        // touch-point clicking without a reinstall; after this flag, users can turn it off again.
+        SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(context);
+        boolean migrateTouchpoint = !preferences.getBoolean("move_cursor_to_touchpoint_migrated", false);
+
         ArrayList<ControlsProfile> profiles = new ArrayList<>();
         File[] files = profilesDir.listFiles();
         if (files != null) {
             for (File file : files) {
                 ControlsProfile profile = loadProfile(context, file);
+                if (migrateTouchpoint && !profile.isMoveCursorToTouchpoint()) {
+                    profile.setMoveCursorToTouchpoint(true);
+                    profile.save();
+                }
                 if (!(ignoreTemplates && profile.isTemplate())) profiles.add(profile);
                 maxProfileId = Math.max(maxProfileId, profile.id);
             }
+        }
+
+        if (migrateTouchpoint) {
+            preferences.edit().putBoolean("move_cursor_to_touchpoint_migrated", true).apply();
         }
 
         Collections.sort(profiles);
