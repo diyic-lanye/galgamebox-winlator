@@ -713,7 +713,9 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         renderer.setCursorVisible(false);
         renderer.setCursorColor(preferences.getInt("cursor_color", 0xffffff));
         renderer.setCursorScale(preferences.getFloat("cursor_scale", 1.0f));
-        renderer.setForceWindowsFullscreen(launchArgs != null && launchArgs.getExtra("forceFullscreen", "0").equals("1"));
+        // GalgameBox: galgames often open as a 640/720/1280-wide window inside our 1080p container.
+        // Default to filling the container while preserving aspect ratio. An explicit forceFullscreen=0 still wins.
+        renderer.setForceWindowsFullscreen(launchArgs == null || launchArgs.getExtra("forceFullscreen", "1").equals("1"));
         final boolean startFullscreen = launchArgs != null && launchArgs.getExtra("toggleFullscreen", "0").equals("1");
 
         xServer.setRenderer(renderer);
