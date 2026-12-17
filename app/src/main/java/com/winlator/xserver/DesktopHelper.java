@@ -29,7 +29,7 @@ public abstract class DesktopHelper {
     private static void updateFocusedWindow(XServer xServer) {
         try (XLock lock = xServer.lock(XServer.Lockable.WINDOW_MANAGER, XServer.Lockable.INPUT_DEVICE)) {
             Window focusedWindow = xServer.windowManager.getFocusedWindow();
-            Window child = xServer.windowManager.findPointWindow(xServer.pointer.getClampedX(), xServer.pointer.getClampedY());
+            Window child = xServer.windowManager.findPointWindow(xServer.pointer.getClampedX(), xServer.pointer.getClampedY(), true);
             if (child == null && focusedWindow != xServer.windowManager.rootWindow) {
                 xServer.windowManager.setFocus(xServer.windowManager.rootWindow, WindowManager.FocusRevertTo.NONE);
             }
@@ -41,6 +41,10 @@ public abstract class DesktopHelper {
 
     private static void setFocusedWindow(XServer xServer, Window window) {
         WinHandler winHandler = xServer.getWinHandler();
+        // force-fit 时指针命中的可能是渲染子窗口，焦点应落到其应用窗口祖先
+        Window candidate = window;
+        while (candidate != null && !candidate.isApplicationWindow() && !candidate.isDialogBox()) candidate = candidate.getParent();
+        if (candidate != null) window = candidate;
         if (window.isApplicationWindow()) {
             boolean parentIsRoot = window.getParent() == xServer.windowManager.rootWindow;
             xServer.windowManager.setFocus(window, parentIsRoot ? WindowManager.FocusRevertTo.POINTER_ROOT : WindowManager.FocusRevertTo.PARENT);

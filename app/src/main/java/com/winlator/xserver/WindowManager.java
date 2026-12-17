@@ -303,7 +303,25 @@ public class WindowManager extends XResourceManager {
     }
 
     public Window findPointWindow(short rootX, short rootY, boolean useFullscreenTransformation) {
-        return findPointWindow(rootWindow, rootX, rootY, useFullscreenTransformation);
+        Window point = findPointWindow(rootWindow, rootX, rootY, useFullscreenTransformation);
+        // Fullscreen-transformed windows can cover more than their raw parent geometry (e.g. Unity's
+        // decorated 720p window whose client area is scaled to 1080p). The normal walk stops at the
+        // parent and returns Wine's hidden explorer desktop; fall back to the transformed window.
+        if (point == null || point == rootWindow || point.isDesktopWindow()) {
+            Window fullscreen = findFullscreenWindow(rootWindow, rootX, rootY);
+            if (fullscreen != null) return fullscreen;
+        }
+        return point;
+    }
+
+    private Window findFullscreenWindow(Window window, short rootX, short rootY) {
+        if (window == null || !window.attributes.isMapped()) return null;
+        if (window.getFullscreenTransformation() != null && window.attributes.isViewable() && window.containsPoint(rootX, rootY, true)) return window;
+        for (Window child : window.getChildren()) {
+            Window found = findFullscreenWindow(child, rootX, rootY);
+            if (found != null) return found;
+        }
+        return null;
     }
 
     private Window findPointWindow(Window window, short rootX, short rootY, boolean useFullscreenTransformation) {

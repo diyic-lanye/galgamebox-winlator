@@ -154,31 +154,38 @@ public class InputDeviceManager implements Pointer.OnPointerMotionListener, Keyb
             winHandler.mouseEvent(MouseEventFlags.getFlagFor(button, true), 0, 0, wheelDelta);
         }
         else {
+            Bitmask eventMask = createPointerEventMask();
+            eventMask.unset(button.flag());
+
             Window grabWindow = xServer.grabManager.getWindow();
+            Window window = null;
             if (grabWindow == null) {
-                grabWindow = pointWindow.getAncestorWithEventId(Event.BUTTON_PRESS);
-                if (grabWindow != null) xServer.grabManager.activatePointerGrab(grabWindow);
+                window = pointWindow.getAncestorWithEventId(Event.BUTTON_PRESS);
+                if (window != null) xServer.grabManager.activatePointerGrab(window);
+            }
+            else if (xServer.grabManager.isOwnerEvents()) {
+                // Wine/Unity 会用 owner-events 指针抓取（例如 ClipCursor/InputOnly 裁剪窗口）。
+                // ButtonPress 必须像 Release/Motion 一样走指针下的实际窗口；否则按下会被
+                // 投递给不订阅 ButtonPress 的裁剪窗口而静默丢失。
+                window = pointWindow.getAncestorWithEventId(Event.BUTTON_PRESS);
             }
 
-            if (grabWindow != null) {
-                Bitmask eventMask = createPointerEventMask();
-                eventMask.unset(button.flag());
-
+            Window eventWindow = window != null ? window : grabWindow;
+            if (eventWindow != null) {
                 short x = xServer.pointer.getX();
                 short y = xServer.pointer.getY();
 
-                FullscreenTransformation fullscreenTransformation = grabWindow.getFullscreenTransformation();
+                FullscreenTransformation fullscreenTransformation = eventWindow.getFullscreenTransformation();
                 if (fullscreenTransformation != null) {
                     short[] transformedPoint = fullscreenTransformation.transformPointerCoords(x, y);
                     x = transformedPoint[0];
                     y = transformedPoint[1];
                 }
 
-                short[] localPoint = grabWindow.rootPointToLocal(x, y);
-                Window child = grabWindow.isAncestorOf(pointWindow) ? pointWindow : null;
-                // 走抓取感知投递：抓取窗口（如 wine 的 InputOnly 裁剪窗口）通常没订阅 ButtonPressMask，
-                // 若直接 grabWindow.sendEvent 会被丢弃，导致 XI2 裁剪期间点击失效
-                sendEvent(grabWindow, Event.BUTTON_PRESS, new ButtonPress(button.code(), xServer.windowManager.rootWindow, grabWindow, child, x, y, localPoint[0], localPoint[1], eventMask));
+                short[] localPoint = eventWindow.rootPointToLocal(x, y);
+                Window child = eventWindow.isAncestorOf(pointWindow) ? pointWindow : null;
+                ButtonPress buttonPress = new ButtonPress(button.code(), xServer.windowManager.rootWindow, eventWindow, child, x, y, localPoint[0], localPoint[1], eventMask);
+                sendEvent(window, eventMask, buttonPress);
             }
         }
     }
